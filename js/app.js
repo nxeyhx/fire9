@@ -1,5 +1,10 @@
 (()=>{"use strict";
 
+// 시뮬레이션 맵에서 탈출구 E4 강제 제거
+if(typeof SIM_MAP !== "undefined" && SIM_MAP.exits && SIM_MAP.exits["E4"]) {
+  delete SIM_MAP.exits["E4"];
+}
+
 const $=id=>document.getElementById(id);
 const sensorIds=Object.keys(SIM_MAP.sensors);
 const exitIds=Object.keys(SIM_MAP.exits);
