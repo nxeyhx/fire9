@@ -1,7 +1,9 @@
 // 복도 전용 A* 탐색 알고리즘
 (function () {
   function pointOf(node) {
-    return window.SIM_MAP.sensors[node] || window.SIM_MAP.exits[node];
+    // [안전 장치 1] 노드가 삭제되었거나 좌표가 없어도 크래시 방지
+    const p = window.SIM_MAP.sensors?.[node] || window.SIM_MAP.exits?.[node];
+    return p || { x: 0, y: 0 }; 
   }
 
   function routeKey(a, b) {
@@ -10,10 +12,18 @@
 
   function routePoints(a, b) {
     const custom = window.SIM_MAP.corridorRoutes?.[routeKey(a, b)];
-    if (!custom) return [pointOf(a), pointOf(b)];
-
     const pa = pointOf(a);
+    const pb = pointOf(b);
+
+    if (!custom) return [pa, pb];
+
     const first = custom[0];
+    
+    // [안전 장치 2] 커스텀 경로 좌표나 시작 좌표(x)가 없는 경우 안전하게 원본 반환
+    if (!first || first.x === undefined || pa.x === undefined) {
+      return custom;
+    }
+
     const forward =
       Math.hypot(first.x - pa.x, first.y - pa.y) < 0.01;
 
@@ -22,11 +32,16 @@
 
   function polylineDistance(points) {
     let total = 0;
+    if (!points) return 0;
+    
     for (let i = 1; i < points.length; i++) {
-      total += Math.hypot(
-        points[i].x - points[i - 1].x,
-        points[i].y - points[i - 1].y
-      ) / 10;
+      // [안전 장치 3] points 배열 안의 점들이 유효한지 꼼꼼히 확인
+      if (points[i] && points[i - 1] && points[i].x !== undefined && points[i - 1].x !== undefined) {
+        total += Math.hypot(
+          points[i].x - points[i - 1].x,
+          points[i].y - points[i - 1].y
+        ) / 10;
+      }
     }
     return total;
   }
@@ -38,8 +53,8 @@
   function buildGraph() {
     const graph = {};
     const add = (a, b) => {
-      // [수정됨] E4와 연결되는 길은 그래프에서 아예 생성하지 않음!
-      if (a === "E4" || b === "E4") return; 
+      // [핵심] E4와 연결되는 길은 그래프에 아예 생성하지 않음!
+      if (a === "E4" || b === "E4") return;
 
       graph[a] ||= [];
       graph[a].push({ node: b, distance: distance(a, b) });
@@ -58,6 +73,9 @@
   function heuristic(node, goal) {
     const a = pointOf(node);
     const b = pointOf(goal);
+    // [안전 장치 4] 혹시라도 좌표 계산을 못 하면 0으로 넘김
+    if (!a || !b || a.x === undefined || b.x === undefined) return 0;
+    
     return Math.hypot(a.x - b.x, a.y - b.y) / 10;
   }
 
@@ -111,8 +129,8 @@
 
   function findSafestExit(start, risks) {
     const results = Object.keys(window.SIM_MAP.exits)
-      // [수정됨] 탐색할 탈출구 목록에서 E4를 완전히 제외!
-      .filter(exit => exit !== "E4") 
+      // [핵심] 탐색할 최종 탈출구 목록에서 E4를 완전히 제외!
+      .filter(exit => exit !== "E4")
       .map(exit => ({ exit, result: aStar(start, exit, risks) }))
       .filter(item => item.result);
 
@@ -129,8 +147,11 @@
 
     for (let i = 1; i < path.length; i++) {
       const segment = routePoints(path[i - 1], path[i]);
-      if (i > 1) segment.shift();
-      result.push(...segment);
+      // [안전 장치 5] 화면에 그릴 좌표 배열에 undefined가 섞이지 않도록 완벽히 걸러냄
+      const validSegment = (segment || []).filter(p => p && p.x !== undefined);
+      
+      if (i > 1 && validSegment.length > 0) validSegment.shift();
+      result.push(...validSegment);
     }
 
     return result;
