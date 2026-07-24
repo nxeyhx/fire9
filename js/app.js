@@ -1,23 +1,8 @@
 (()=>{"use strict";
 
-// =========================================================================
-// [핵심] 외부 데이터(SIM_MAP)에서 E4를 완전히 삭제하여 처음부터 없던 출구로 만듦
-// =========================================================================
-if (typeof SIM_MAP !== "undefined") {
-  if (SIM_MAP.exits && SIM_MAP.exits["E4"]) delete SIM_MAP.exits["E4"];
-  if (SIM_MAP.edges) SIM_MAP.edges = SIM_MAP.edges.filter(e => e[0] !== "E4" && e[1] !== "E4");
-  if (SIM_MAP.routes) {
-    for (const key in SIM_MAP.routes) {
-      if (key.includes("E4")) delete SIM_MAP.routes[key];
-    }
-  }
-}
-// =========================================================================
-
 const $=id=>document.getElementById(id);
 const sensorIds=Object.keys(SIM_MAP.sensors);
-// 안전을 위한 이중 필터링
-const exitIds=Object.keys(SIM_MAP.exits).filter(id => id !== "E4");
+const exitIds=Object.keys(SIM_MAP.exits);
 const horizons=["0","10","20","30"];
 
 const state={
@@ -160,7 +145,6 @@ function buildSimulationUi(){
 
   exitIds.forEach(id=>{
     const position=SIM_MAP.exits[id];
-    if (!position) return; // 방어 코드 추가
     const marker=document.createElement("div");
     marker.className="exitMarker";
     marker.textContent=id;
@@ -1535,11 +1519,6 @@ function bindEvents(){
 }
 
 async function init(){
-  // HTML 상에 강제로 하드코딩되어 남아있을 수 있는 E4 마커 완전히 삭제
-  document.querySelectorAll('.exitMarker').forEach(marker => {
-    if (marker.textContent.trim() === 'E4') marker.remove();
-  });
-
   buildSimulationUi();
   bindEvents();
 
