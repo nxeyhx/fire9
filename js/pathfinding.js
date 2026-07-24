@@ -38,6 +38,9 @@
   function buildGraph() {
     const graph = {};
     const add = (a, b) => {
+      // [수정됨] E4와 연결되는 길은 그래프에서 아예 생성하지 않음!
+      if (a === "E4" || b === "E4") return; 
+
       graph[a] ||= [];
       graph[a].push({ node: b, distance: distance(a, b) });
     };
@@ -108,6 +111,8 @@
 
   function findSafestExit(start, risks) {
     const results = Object.keys(window.SIM_MAP.exits)
+      // [수정됨] 탐색할 탈출구 목록에서 E4를 완전히 제외!
+      .filter(exit => exit !== "E4") 
       .map(exit => ({ exit, result: aStar(start, exit, risks) }))
       .filter(item => item.result);
 
